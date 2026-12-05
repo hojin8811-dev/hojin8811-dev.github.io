@@ -7,7 +7,8 @@
       "namespace": "android_app",
       "package_name": "kr.moonji.samgukji",
       "sha256_cert_fingerprints": [
-        "76:28:91:A6:9B:EF:B4:2C:1D:2F:F0:1C:6E:E8:71:E8:AE:E9:C7:24:6D:2B:93:51:83:B6:8F:DA:F1:0E:58:4F"
+        "76:28:91:A6:9B:EF:B4:2C:1D:2F:F0:1C:6E:E8:71:E8:AE:E9:C7:24:6D:2B:93:51:83:B6:8F:DA:F1:0E:58:4F",
+        "DB:DC:6A:30:B9:6E:57:05:47:AD:E5:7F:90:4A:CF:0A:B0:32:68:FC:3F:A0:B0:95:B2:D9:6F:4D:26:E4:85:2E"
       ]
     }
   },
@@ -19,7 +20,8 @@
       "namespace": "android_app",
       "package_name": "kr.moonji.elevenfc",
       "sha256_cert_fingerprints": [
-        "14:AE:72:73:B8:D0:E0:E4:93:A5:9E:B2:A7:7E:ED:9E:EB:93:FD:07:02:EC:ED:26:B5:C2:2E:A3:CF:E3:68:B4"
+        "14:AE:72:73:B8:D0:E0:E4:93:A5:9E:B2:A7:7E:ED:9E:EB:93:FD:07:02:EC:ED:26:B5:C2:2E:A3:CF:E3:68:B4",
+        "3D:32:0C:46:87:9C:70:8C:14:4F:D2:3B:E5:7A:AF:06:4F:93:D3:48:83:8C:54:42:CF:01:52:AB:F2:5E:EC:64"
       ]
     }
   }
