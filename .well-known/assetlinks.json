@@ -1,0 +1,26 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.moonji.samgukji",
+      "sha256_cert_fingerprints": [
+        "76:28:91:A6:9B:EF:B4:2C:1D:2F:F0:1C:6E:E8:71:E8:AE:E9:C7:24:6D:2B:93:51:83:B6:8F:DA:F1:0E:58:4F"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.moonji.elevenfc",
+      "sha256_cert_fingerprints": [
+        "14:AE:72:73:B8:D0:E0:E4:93:A5:9E:B2:A7:7E:ED:9E:EB:93:FD:07:02:EC:ED:26:B5:C2:2E:A3:CF:E3:68:B4"
+      ]
+    }
+  }
+]
