@@ -24,5 +24,18 @@
         "3D:32:0C:46:87:9C:70:8C:14:4F:D2:3B:E5:7A:AF:06:4F:93:D3:48:83:8C:54:42:CF:01:52:AB:F2:5E:EC:64"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.moonji.baseball",
+      "sha256_cert_fingerprints": [
+        "0E:54:B2:A6:67:93:F9:50:5F:2A:E3:09:F8:2E:48:A5:53:79:A9:19:52:41:23:E5:99:11:EC:7F:E8:35:B9:63",
+        "81:6C:7C:D8:55:54:8B:3E:78:7E:92:36:3F:1C:53:87:99:BC:ED:2F:7D:96:EB:9E:F1:3B:A3:38:23:21:06:E2"
+      ]
+    }
   }
 ]
