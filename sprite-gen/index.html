@@ -1569,6 +1569,7 @@ function init(){
   if(!list.some(l => l.id === state.layout)) state.layout = list[0].id;
   renderLayouts();
   updateGenLabel();
+  state.playing = false;
   setPlayingUI();
   if(state.key){ $('keyState').textContent = '열쇠 저장됨 · ' + state.model; }
   $('layoutChips').addEventListener('click', (e) => {
