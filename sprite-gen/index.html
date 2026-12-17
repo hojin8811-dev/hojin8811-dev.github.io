@@ -1,0 +1,1582 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#150e0b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="한 줄 프롬프트로 캐릭터·타일·소품 도트 스프라이트를 뽑아 투명 PNG 시트로 저장하는 공방">
+<title>스프라이트 공방 · AI 사무실</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a1210'/%3E%3Crect x='3.5' y='3.5' width='25' height='25' rx='5' fill='none' stroke='%23d8b464' stroke-width='1.5'/%3E%3Cpath d='M10 22h3v-5h6v5h3V11l-6-3-6 3z' fill='%23e0b15a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --lac:#160f0c; --lac2:#1d1410; --panel:#241813; --panel2:#2c1d17;
+  --gold:#d8b464; --gold-hi:#f2dda6; --gold-dim:rgba(216,180,100,.30);
+  --ink:#f0e3c9; --ink2:#cbb795; --muted:#9a8265;
+  --vermilion:#c0402f; --jade:#4f9d7a; --blue:#5b86bd;
+  --line:rgba(216,180,100,.26); --line-s:rgba(216,180,100,.13);
+  --shadow:0 10px 26px rgba(0,0,0,.45);
+  --serif:"Noto Serif KR","Nanum Myeongjo","Apple SD Gothic Neo",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  min-height:100dvh; color:var(--ink);
+  font:400 14px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  background:
+    radial-gradient(760px 420px at 50% -10%,rgba(200,120,60,.18),transparent 70%),
+    radial-gradient(520px 380px at 100% 110%,rgba(120,40,30,.22),transparent 70%),
+    repeating-linear-gradient(180deg,rgba(255,220,160,.022) 0 2px,transparent 2px 5px),
+    linear-gradient(180deg,#160f0c,#120c0a 60%,#0e0908);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:720px;margin:0 auto;padding:10px 12px calc(26px + env(safe-area-inset-bottom))}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;gap:10px;padding:6px 2px 12px}
+.back{
+  flex:0 0 auto;width:38px;height:38px;display:grid;place-items:center;
+  border-radius:10px;border:1px solid var(--gold-dim);background:rgba(255,255,255,.03);
+  color:var(--gold-hi);text-decoration:none;font-size:17px;line-height:1;
+}
+.back:active{background:rgba(216,180,100,.14)}
+.title{flex:1 1 auto;min-width:0}
+.title h1{
+  margin:0;font-family:var(--serif);font-size:19px;letter-spacing:.4px;font-weight:800;
+  background:linear-gradient(180deg,#ffeec4,#d8a84f);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.title p{margin:1px 0 0;font-size:11.5px;color:var(--muted);letter-spacing:.2px}
+.seal{
+  flex:0 0 auto;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;
+  font-family:var(--serif);font-size:15px;font-weight:800;color:#ffe1c2;
+  background:linear-gradient(160deg,#b7362a,#8c2419);border:1px solid #e2a06e;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25);
+}
+
+/* ---------- card ---------- */
+.card{
+  position:relative;margin:0 0 11px;padding:13px 13px 14px;border-radius:12px;
+  background:linear-gradient(180deg,var(--panel),var(--panel2));
+  border:1px solid var(--line);
+  box-shadow:var(--shadow),inset 0 0 0 1px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,225,180,.06);
+}
+.card::before{
+  content:"";position:absolute;inset:4px;border-radius:9px;pointer-events:none;
+  border:1px solid rgba(216,180,100,.10);
+}
+.card>*{position:relative}
+.step{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.step i{
+  font-style:normal;flex:0 0 auto;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;
+  font-size:11px;font-weight:800;color:#2a1a08;background:linear-gradient(180deg,#f0d79a,#c9a45c);
+  box-shadow:0 1px 4px rgba(0,0,0,.4);
+}
+.step h2{
+  margin:0;font-size:13.5px;font-weight:800;letter-spacing:.5px;color:var(--gold-hi);
+  font-family:var(--serif);
+}
+.step small{margin-left:auto;font-size:11px;color:var(--muted);font-weight:400;letter-spacing:0}
+
+/* ---------- fields ---------- */
+label.fl{display:block;font-size:11.5px;color:var(--muted);margin:0 0 5px;letter-spacing:.3px}
+input[type=text],input[type=password],textarea,select{
+  width:100%;font:inherit;color:var(--ink);
+  background:#120c0a;border:1px solid var(--line-s);border-radius:9px;padding:10px 11px;
+  outline:none;transition:border-color .16s,box-shadow .16s;
+  -webkit-appearance:none;appearance:none;
+}
+input:focus,textarea:focus,select:focus{border-color:rgba(216,180,100,.55);box-shadow:0 0 0 3px rgba(216,180,100,.10)}
+input::placeholder,textarea::placeholder{color:#6d5942}
+textarea{resize:vertical;min-height:64px;line-height:1.5}
+select{
+  background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);
+  background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:34px;
+}
+select option{background:#1a120f;color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0}
+.grow{flex:1 1 auto}
+
+/* ---------- buttons ---------- */
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px 13px;border-radius:9px;font-size:13px;font-weight:700;letter-spacing:.2px;
+  border:1px solid var(--gold-dim);background:rgba(255,225,180,.05);color:var(--ink);
+  transition:transform .12s,background .16s,border-color .16s;min-height:42px;white-space:nowrap;
+}
+.btn:active{transform:translateY(1px)}
+.btn.sm{padding:7px 10px;font-size:12px;min-height:34px;border-radius:8px}
+.btn.gold{
+  color:#2b1a06;border-color:#e6c884;
+  background:linear-gradient(180deg,#f4dda6,#d3a955);
+  box-shadow:0 3px 10px rgba(160,110,40,.35),inset 0 1px 0 rgba(255,255,255,.45);
+}
+.btn.gold:disabled{filter:grayscale(.7) brightness(.7);cursor:not-allowed}
+.btn.ghost{background:transparent}
+.btn.wide{width:100%}
+.btn-row{display:flex;gap:7px;flex-wrap:wrap}
+.btn-row .btn{flex:1 1 0}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* ---------- segmented ---------- */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.seg button{
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 9px;border-radius:10px;
+  border:1px solid var(--line-s);background:rgba(0,0,0,.22);
+  transition:border-color .16s,background .16s,color .16s;
+}
+.seg button .ic{font-size:19px;line-height:1}
+.seg button .nm{font-size:12px;font-weight:800;letter-spacing:.3px}
+.seg button .sub{font-size:9.5px;color:var(--muted);letter-spacing:0}
+.seg button[aria-pressed=true]{
+  border-color:rgba(230,200,132,.85);background:linear-gradient(180deg,rgba(240,215,154,.20),rgba(216,180,100,.07));
+  box-shadow:inset 0 0 0 1px rgba(240,215,154,.25),0 2px 10px rgba(0,0,0,.3);
+}
+.seg button[aria-pressed=true] .nm{color:var(--gold-hi)}
+.seg button[aria-pressed=true] .sub{color:var(--ink2)}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{
+  padding:7px 11px;border-radius:999px;font-size:12px;font-weight:700;
+  border:1px solid var(--line-s);background:rgba(0,0,0,.2);color:var(--ink2);
+}
+.chip[aria-pressed=true]{border-color:rgba(230,200,132,.8);color:#2b1a06;background:linear-gradient(180deg,#f0d79a,#c9a45c)}
+.chip.idea{font-weight:500;font-size:11.5px;color:var(--ink2);border-style:dashed}
+.chip.idea:active{background:rgba(216,180,100,.12)}
+.chip small{opacity:.75;font-weight:400}
+
+/* ---------- misc ---------- */
+.hint{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:8px}
+.hint b{color:var(--ink2);font-weight:700}
+.note{
+  margin-top:9px;padding:9px 10px;border-radius:8px;font-size:11.5px;line-height:1.5;
+  border:1px solid rgba(216,180,100,.18);background:rgba(216,180,100,.06);color:var(--ink2);
+}
+.note.warn{border-color:rgba(192,64,47,.45);background:rgba(192,64,47,.12);color:#f3c9bd}
+.note.ok{border-color:rgba(79,157,122,.4);background:rgba(79,157,122,.12);color:#c9e3d4}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin:11px 0}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);padding:2px 0}
+.kv b{color:var(--ink2);font-weight:700;font-variant-numeric:tabular-nums}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;font-size:12.5px}
+.switch input{width:auto;margin:0;accent-color:#d3a955;width:18px;height:18px}
+input[type=range]{width:100%;accent-color:#d3a955;height:26px}
+
+/* ---------- key card ---------- */
+.keybox{display:none}
+.keybox.open{display:block}
+.keyline{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:#7a6750;flex:0 0 auto}
+.dot.on{background:#5fbf8e;box-shadow:0 0 7px rgba(95,191,142,.8)}
+.dot.off{background:#c0402f;box-shadow:0 0 7px rgba(192,64,47,.6)}
+
+/* ---------- preview ---------- */
+.stagebox{
+  position:relative;border-radius:10px;overflow:hidden;
+  border:1px solid var(--line);background:
+    linear-gradient(45deg,#1b1310 25%,transparent 25% 75%,#1b1310 75%) 0 0/16px 16px,
+    linear-gradient(45deg,#1b1310 25%,#221812 25% 75%,#1b1310 75%) 8px 8px/16px 16px,
+    #221812;
+  display:grid;place-items:center;min-height:190px;padding:8px;
+}
+.stagebox.solid{background:#221812}
+.stagebox canvas{display:block;max-width:100%;image-rendering:pixelated}
+.stage-empty{font-size:12px;color:var(--muted);text-align:center;line-height:1.6;padding:22px 10px}
+.playbar{display:flex;align-items:center;gap:8px;margin-top:9px}
+.playbar .btn{flex:0 0 auto;width:44px;padding:0;min-height:38px;font-size:15px}
+.fpsval{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--ink2);min-width:52px;text-align:right}
+.frame-strip{display:flex;gap:5px;margin-top:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.frame-strip::-webkit-scrollbar{display:none}
+.frame-strip button{
+  flex:0 0 auto;width:42px;height:42px;border-radius:7px;border:1px solid var(--line-s);
+  background:linear-gradient(45deg,#17110e 25%,transparent 25% 75%,#17110e 75%) 0 0/10px 10px,
+    linear-gradient(45deg,#17110e 25%,#221812 25% 75%,#17110e 75%) 5px 5px/10px 10px,#221812;
+  padding:0;overflow:hidden;
+}
+.frame-strip button[aria-current=true]{border-color:rgba(230,200,132,.9);box-shadow:0 0 0 2px rgba(240,215,154,.25)}
+.frame-strip canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+.dirbar{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+
+.spinner{
+  width:15px;height:15px;border-radius:50%;border:2px solid rgba(43,26,6,.25);border-top-color:#2b1a06;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+progress{width:100%;height:5px;border-radius:3px;overflow:hidden;-webkit-appearance:none;appearance:none;background:#120c0a;border:1px solid var(--line-s)}
+progress::-webkit-progress-bar{background:#120c0a}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#c9a45c,#f0d79a)}
+progress::-moz-progress-bar{background:#c9a45c}
+
+.foot{margin:14px 2px 0;font-size:10.5px;color:#6d5942;text-align:center;line-height:1.7}
+.foot a{color:#9a8265;text-decoration:none;border-bottom:1px dotted rgba(154,130,101,.5)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.peek{margin-top:9px;border:1px solid var(--line-s);border-radius:8px;background:rgba(0,0,0,.18);padding:7px 10px}
+.peek summary{font-size:11.5px;color:var(--muted);cursor:pointer;list-style:none}
+.peek summary::-webkit-details-marker{display:none}
+.peek summary::before{content:"▸ ";color:var(--gold)}
+.peek[open] summary::before{content:"▾ "}
+.peek .hint{margin-top:6px;color:var(--ink2);font-size:11px}
+@media (max-width:360px){
+  .seg button .sub{display:none}
+  .title h1{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="back" href="https://github.com/hojin8811-dev/hojin8811-dev.github.io/tree/main/sprite-gen" target="_blank" rel="noopener" aria-label="소스 저장소 열기">←</a>
+    <div class="title">
+      <h1>스프라이트 공방</h1>
+      <p>한 줄 프롬프트 → 투명 도트 시트</p>
+    </div>
+    <div class="seal" aria-hidden="true">工</div>
+  </header>
+
+  <!-- ================= 키 ================= -->
+  <section class="card" id="keyCard">
+    <div class="step">
+      <i>1</i><h2>Gemini 열쇠</h2>
+      <button class="btn sm ghost" id="keyToggle" aria-expanded="false" aria-controls="keyBox">열기</button>
+    </div>
+    <div class="keyline">
+      <span class="dot" id="keyDot" aria-hidden="true"></span>
+      <span id="keyState">열쇠 없음 — 이미지 올리기·샘플은 열쇠 없이 됩니다</span>
+    </div>
+    <div class="keybox" id="keyBox">
+      <div style="margin-top:10px">
+        <label class="fl" for="apiKey">API 키 (이 브라우저에만 저장됩니다)</label>
+        <div class="row">
+          <input class="grow" type="password" id="apiKey" placeholder="AIza..." autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button class="btn sm" id="keySave">저장</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn sm ghost" id="keyTest">열쇠 확인</button>
+          <button class="btn sm ghost" id="keyClear">지우기</button>
+          <a class="btn sm ghost" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">키 발급</a>
+        </div>
+        <label class="fl" for="modelSel" style="margin-top:11px">이미지 모델</label>
+        <select id="modelSel">
+          <option value="gemini-3.1-flash-image">gemini-3.1-flash-image</option>
+          <option value="gemini-3-pro-image">gemini-3-pro-image</option>
+          <option value="gemini-3.1-flash-lite-image">gemini-3.1-flash-lite-image</option>
+          <option value="gemini-2.5-flash-image">gemini-2.5-flash-image</option>
+        </select>
+        <div class="hint">
+          키는 <b>localStorage</b>에만 남고 서버로 가지 않습니다(요청은 구글 API로 곧장).
+          무료 티어에 이미지 쿼터가 비어 있으면 <b>429 · limit 0</b>이 옵니다 — 그때는 <b>이미지 올리기</b>로 계속하세요.
+        </div>
+        <div class="note" id="keyMsg" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 종류 ================= -->
+  <section class="card">
+    <div class="step"><i>2</i><h2>무엇을 만들까</h2></div>
+    <div class="seg" id="typeSeg" role="group" aria-label="에셋 종류">
+      <button type="button" data-type="char" aria-pressed="true">
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="7.4" r="3.2"/><path d="M6.6 20.2c0-3.6 2.4-5.8 5.4-5.8s5.4 2.2 5.4 5.8"/><path d="M9.2 5.6c.7-1.3 4.9-1.3 5.6 0"/></svg></span><span class="nm">캐릭터</span><span class="sub">동작·방향 컷</span>
+      </button>
+      <button type="button" data-type="tile" aria-pressed="false">
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.2" y="4.6" width="17.6" height="14.8" rx="1"/><path d="M3.2 9.5h17.6M3.2 14.4h17.6M9.4 4.6v4.9M14.6 9.5v4.9M7.2 14.4v5"/></svg></span><span class="nm">바닥·벽 타일</span><span class="sub">이어붙이는 조각</span>
+      </button>
+      <button type="button" data-type="prop" aria-pressed="false">
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.6" y="7.6" width="16.8" height="11.6" rx="1.5"/><path d="M3.6 11.2h16.8M12 7.6v11.6"/><rect x="9.9" y="10.3" width="4.2" height="3.4" rx="0.7"/></svg></span><span class="nm">소품·비품</span><span class="sub">단품·묶음</span>
+      </button>
+    </div>
+    <div class="hint" id="typeHint">캐릭터는 같은 인물의 동작 컷을 한 장에 뽑아 시트로 만듭니다.</div>
+  </section>
+
+  <!-- ================= 프롬프트 ================= -->
+  <section class="card">
+    <div class="step"><i>3</i><h2>한 줄 프롬프트</h2><small>한국어 OK</small></div>
+    <textarea id="prompt" rows="2" placeholder="창을 든 삼국지 조조전 스타일 치비 병사"></textarea>
+    <div class="chips" id="ideaChips" style="margin-top:8px"></div>
+    <div class="divider"></div>
+    <label class="fl">화풍</label>
+    <div class="chips" id="styleChips" role="group" aria-label="화풍 프리셋">
+      <button type="button" class="chip" data-style="chibi" aria-pressed="true">치비 2.5D 쿼터뷰</button>
+      <button type="button" class="chip" data-style="dot16" aria-pressed="false">16비트 클래식 도트</button>
+      <button type="button" class="chip" data-style="lacquer" aria-pressed="false">옻칠 목판 다크</button>
+    </div>
+    <div id="tileViewWrap" style="margin-top:10px" hidden>
+      <label class="fl">타일 시점</label>
+      <div class="chips" id="tileView" role="group" aria-label="타일 시점">
+        <button type="button" class="chip" data-view="quarter" aria-pressed="true">쿼터뷰(비스듬)</button>
+        <button type="button" class="chip" data-view="flat" aria-pressed="false">평면(톱다운)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 컷 ================= -->
+  <section class="card">
+    <div class="step"><i>4</i><h2>컷 구성</h2><small id="gridInfo">2 × 2 · 4컷</small></div>
+    <div class="chips" id="layoutChips" role="group" aria-label="컷 구성"></div>
+    <div class="hint" id="layoutHint"></div>
+  </section>
+
+  <!-- ================= 만들기 ================= -->
+  <section class="card">
+    <div class="step"><i>5</i><h2>만들기</h2></div>
+    <div class="btn-row">
+      <button class="btn gold" id="genBtn" style="flex:2 1 0">
+        <span id="genIcon" aria-hidden="true">✦</span><span id="genLabel">Gemini로 생성</span>
+      </button>
+      <button class="btn" id="uploadBtn" style="flex:1.2 1 0">이미지 올리기</button>
+    </div>
+    <div class="btn-row" style="margin-top:7px">
+      <button class="btn ghost sm" id="demoBtn">▷ 샘플로 미리 보기</button>
+      <button class="btn ghost sm" id="reprocBtn" disabled>↻ 후처리 다시</button>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" class="sr" aria-hidden="true" tabindex="-1">
+    <progress id="prog" value="0" max="1" hidden></progress>
+    <div class="note" id="statusMsg" hidden></div>
+    <details class="peek" id="promptPeekBox" hidden>
+      <summary>쓰인 프롬프트 보기</summary>
+      <div class="hint" id="promptPeek"></div>
+    </details>
+  </section>
+
+  <!-- ================= 다듬기 ================= -->
+  <section class="card">
+    <div class="step"><i>6</i><h2>다듬기</h2><small>자동으로도 충분해요</small></div>
+      <div class="row">
+      <div class="grow">
+        <label class="fl" for="chroma">지울 배경색</label>
+        <input type="color" id="chroma" value="#00ff00" style="height:34px;padding:2px;width:100%">
+      </div>
+      <div class="grow">
+        <label class="fl" for="cellSize">칸 크기</label>
+        <select id="cellSize">
+          <option value="64">64 px</option>
+          <option value="96">96 px</option>
+          <option value="128" selected>128 px</option>
+          <option value="192">192 px</option>
+          <option value="256">256 px</option>
+        </select>
+      </div>
+    </div>
+    <div class="hint" id="bgGuess" hidden></div>
+    <div class="hint" style="margin-top:4px">초록빛 소품·타일은 지워지기 쉬우니 배경색을 <b>#FF00FF</b>로 바꿔 생성하면 깔끔합니다.</div>
+    <div style="margin-top:9px">
+      <label class="fl" for="tol">색 허용 오차 <b id="tolVal" style="color:var(--ink2)">42</b></label>
+      <input type="range" id="tol" min="6" max="120" value="42" step="2">
+    </div>
+    <div class="switch">
+      <span>가장자리부터 지우기 <small style="color:var(--muted)">(flood-fill)</small></span>
+      <input type="checkbox" id="optFlood" checked aria-label="가장자리부터 지우기">
+    </div>
+    <div class="switch">
+      <span>속살까지 같은 색 지우기</span>
+      <input type="checkbox" id="optHoles" aria-label="속살까지 같은 색 지우기">
+    </div>
+    <div class="switch">
+      <span>컷마다 가운데 정렬</span>
+      <input type="checkbox" id="optCenter" checked aria-label="컷마다 가운데 정렬">
+    </div>
+    <div class="switch">
+      <span>배경 투명화</span>
+      <input type="checkbox" id="optAlpha" checked aria-label="배경 투명화">
+    </div>
+    <div class="switch">
+      <span>배경색 자동 감지 <small style="color:var(--muted)">(모서리 색)</small></span>
+      <input type="checkbox" id="optAutoBg" checked aria-label="배경색 자동 감지">
+    </div>
+  </section>
+
+  <!-- ================= 미리보기 ================= -->
+  <section class="card">
+    <div class="step"><i>7</i><h2>미리보기</h2><small id="sheetInfo">아직 없음</small></div>
+    <div class="stagebox" id="stageBox">
+      <div class="stage-empty" id="stageEmpty">
+        아직 시트가 없습니다.<br>
+        <b style="color:var(--ink2)">샘플로 미리 보기</b>를 누르면 열쇠 없이도<br>투명화·정렬·애니메이션이 어떻게 되는지 보입니다.
+      </div>
+      <canvas id="preview" width="256" height="256" hidden></canvas>
+    </div>
+    <div class="playbar">
+      <button class="btn" id="playBtn" aria-label="재생" disabled>▶</button>
+      <input type="range" id="fps" min="1" max="24" value="8" step="1" class="grow" aria-label="초당 프레임">
+      <span class="fpsval"><b id="fpsVal">8</b> fps</span>
+    </div>
+    <div class="dirbar" id="dirBar" hidden></div>
+    <div class="frame-strip" id="frameStrip" hidden></div>
+    <div class="row" style="margin-top:10px;align-items:flex-end">
+      <div class="grow">
+        <label class="fl" for="zoom">확대 <b id="zoomVal" style="color:var(--ink2)">2×</b></label>
+        <input type="range" id="zoom" min="1" max="8" value="2" step="1">
+      </div>
+      <button class="btn sm ghost" id="bgToggle">바탕</button>
+    </div>
+    <div class="divider"></div>
+    <div class="kv"><span>시트</span><b id="infoSheet">—</b></div>
+    <div class="kv"><span>칸</span><b id="infoCell">—</b></div>
+    <div class="kv"><span>채움</span><b id="infoFill">—</b></div>
+    <div class="btn-row" style="margin-top:11px">
+      <button class="btn gold" id="dlPng" disabled><span id="dlPngLabel">↓ PNG 시트</span></button>
+      <button class="btn" id="dlJson" disabled>↓ JSON</button>
+    </div>
+    <div class="hint" id="dlHint" hidden>안드로이드에서 안 보이면 <b>내 파일 › 다운로드</b>에 있습니다.</div>
+  </section>
+
+  <p class="foot">
+    <a href="https://github.com/hojin8811-dev/hojin8811-dev.github.io/tree/main/sprite-gen" target="_blank" rel="noopener">소스</a> · 도구 하나로 캐릭터·타일·소품<br>
+    키와 설정은 이 기기에만 저장됩니다.
+  </p>
+</div>
+
+<script>
+"use strict";
+/* =========================================================
+   스프라이트 공방 — 한 줄 프롬프트 → 투명 도트 시트
+   파이프라인: (Gemini 생성 | 업로드 | 샘플) → 칸 분할
+             → 크로마 제거+정렬 → 시트 합성 → 미리보기/저장
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('sg.'+k); return v===null? d : v; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('sg.'+k, v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem('sg.'+k); }catch(e){} }
+};
+
+/* ---------- 화풍 ---------- */
+const STYLES = {
+  chibi: {
+    label: '치비 2.5D 쿼터뷰',
+    text: 'chibi 2.5D quarter-view game art (three-quarter isometric angle, slight top-down), 2 heads tall super-deformed proportions, clean crisp pixel-art shading with 3-4 tone ramps, bold 1-2px dark outline, bright jewel-tone palette, silver mercenary / Romance of the Three Kingdoms armor vibe'
+  },
+  dot16: {
+    label: '16비트 클래식 도트',
+    text: '16-bit classic pixel-art sprite in SNES-era RPG style, small limited palette, hard 1px outlines, no anti-aliasing, chunky pixels, flat cel shading, readable at tiny size'
+  },
+  lacquer: {
+    label: '옻칠 목판 다크',
+    text: 'dark-fantasy sprite in lacquered woodblock print style, deep black lacquer body with gold filigree trim, vermilion and jade accents, high-contrast rim light, slightly ornate carved silhouette'
+  }
+};
+
+/* ---------- 종류 ---------- */
+const TYPES = {
+  char: {
+    name: '캐릭터',
+    hint: '캐릭터는 같은 인물의 동작 컷을 한 장에 뽑아 시트로 만듭니다.',
+    subject: 'a character sprite',
+    ideas: ['창을 든 삼국지 조조전 스타일 치비 병사', '2.5D 쿼터뷰 은빛 용병단 궁수', '활을 든 산적 두목, 붉은 두건', '갑옷 입은 고양이 기사'],
+    layouts: [
+      {id:'idle4', label:'4컷 대기·걷기', cols:2, rows:2, dirs:1,
+       hint:'왼위 대기 → 오른위 걷기1 → 왼아래 걷기2 → 오른아래 대기(호흡). 게임에서 그대로 순환 재생합니다.',
+       frames:'(1) idle stance, (2) walk step A with left leg forward, (3) walk step B with right leg forward, (4) idle breathing variation'},
+      {id:'atk4', label:'4컷 공격', cols:2, rows:2, dirs:1,
+       hint:'왼위 준비 → 오른위 휘두름 → 왼아래 마무리 → 오른아래 복귀.',
+       frames:'(1) attack wind-up, (2) strike with the weapon fully extended, (3) follow-through, (4) recover to guard'},
+      {id:'dir4', label:'4방향 1컷씩', cols:2, rows:2, dirs:4,
+       hint:'앞·뒤·좌·우 네 방향 정지 자세. 걸음 컷은 아래 4방향×2컷으로.',
+       frames:'(1) facing front (toward viewer), (2) facing back (away from viewer), (3) facing left (side profile), (4) facing right (side profile)'},
+      {id:'dir4x2', label:'4방향 × 걷기 2컷', cols:4, rows:2, dirs:4,
+       hint:'가로 4칸이 방향(앞·뒤·좌·우), 세로 2칸이 대기·걷기.',
+       frames:'top row: idle. bottom row: walking. columns left to right: front view, back view, left side, right side. Keep the exact same character in every cell'}
+    ]
+  },
+  tile: {
+    name: '바닥·벽',
+    hint: '타일은 칸마다 끝까지 꽉 차게 뽑습니다. 칸 경계가 그대로 타일 한 장이 됩니다.',
+    subject: 'a seamless square game tile',
+    ideas: ['이끼 낀 청회색 석조 바닥 타일', '붉은 벽돌 담장 타일', '옻칠 목판 널바닥', '눈 덮인 흙바닥 타일'],
+    layouts: [
+      {id:'tile1', label:'한 장', cols:1, rows:1, dirs:1,
+       hint:'타일 한 종. 이음새 없이 사방으로 반복되는 무늬로.', frames:''},
+      {id:'tile4', label:'4종 세트', cols:2, rows:2, dirs:1,
+       hint:'같은 재질의 변형 4종(기본·균열·이끼·모서리).', frames:''},
+      {id:'tile9', label:'9종 세트', cols:3, rows:3, dirs:1,
+       hint:'3×3 오토타일용 9종. 나중에 맵에 이어 붙이기 좋습니다.', frames:''}
+    ]
+  },
+  prop: {
+    name: '소품',
+    hint: '소품은 한 칸에 하나씩, 바닥에 놓인 모습으로 뽑습니다.',
+    subject: 'a game prop / furniture item',
+    ideas: ['녹슨 철제 상자', '단단한 참나무 원목 상자', '금테 두른 왕좌', '삼국지 막사 깃발', '석궁 거치대'],
+    layouts: [
+      {id:'prop1', label:'단품', cols:1, rows:1, dirs:1,
+       hint:'한 개.', frames:''},
+      {id:'prop4', label:'4종 묶음', cols:2, rows:2, dirs:1,
+       hint:'같은 계열 소품 4개를 한 장에.', frames:''},
+      {id:'prop9', label:'9종 묶음', cols:3, rows:3, dirs:1,
+       hint:'같은 계열 소품 9개. 맵 세트 만들 때 편합니다.', frames:''}
+    ]
+  }
+};
+
+/* ---------- 상태 ---------- */
+const state = {
+  key: LS.get('key',''),
+  model: LS.get('model','gemini-3.1-flash-image'),
+  type: LS.get('type','char'),
+  layout: null,
+  style: LS.get('style','chibi'),
+  tileView: LS.get('tileView','quarter'),
+  cellSize: parseInt(LS.get('cell','128'),10),
+  tol: 42,
+  fps: 8,
+  zoom: 2,
+  playing: true,
+  frame: 0,
+  dir: 0,
+  sheet: null,        // {canvas, cols, rows, cell, dirs, framesPerDir, type, layoutId}
+  cells: null,        // [{canvas,w,h,filled}]
+  raw: null,          // HTMLCanvasElement 원본
+  busy: false
+};
+
+function setStatus(text, kind){
+  const el = $('statusMsg');
+  if(!text){ el.hidden = true; return; }
+  el.hidden = false;
+  el.className = 'note' + (kind ? ' '+kind : '');
+  el.innerHTML = text;
+}
+
+/* =========================================================
+   1. 키 관리
+   ========================================================= */
+function refreshKeyUI(){
+  const has = !!state.key;
+  $('apiKey').value = has ? '••••••••••••••••' : '';
+  $('keyDot').className = 'dot' + (has ? ' on' : '');
+  $('keyState').textContent = has
+    ? '열쇠 저장됨 · ' + state.model
+    : '열쇠 없음 — 이미지 올리기·샘플은 열쇠 없이 됩니다';
+  $('modelSel').value = state.model;
+}
+$('keyToggle').addEventListener('click', () => {
+  const box = $('keyBox');
+  const open = box.classList.toggle('open');
+  $('keyToggle').textContent = open ? '닫기' : '열기';
+  $('keyToggle').setAttribute('aria-expanded', String(open));
+  if(open && state.key){ $('apiKey').value = ''; $('apiKey').placeholder = '바꿀 때만 새 키 입력'; }
+  if(open) setTimeout(() => $('apiKey').focus(), 60);
+});
+$('keySave').addEventListener('click', () => {
+  const v = $('apiKey').value.trim();
+  if(!v){ return; }
+  if(v.includes('•')){ return; }
+  state.key = v;
+  LS.set('key', v);
+  $('apiKey').value = '••••••••••••••••';
+  refreshKeyUI();
+  setStatus('열쇠를 이 브라우저에 저장했습니다. <b>열쇠 확인</b>으로 살아 있는지 볼 수 있어요.', 'ok');
+});
+$('keyClear').addEventListener('click', () => {
+  state.key = ''; LS.del('key'); refreshKeyUI();
+  $('apiKey').value = ''; $('apiKey').placeholder = 'AIza...';
+  setStatus('저장된 열쇠를 지웠습니다.', '');
+});
+$('modelSel').addEventListener('change', (e) => {
+  state.model = e.target.value; LS.set('model', state.model); refreshKeyUI();
+});
+$('keyTest').addEventListener('click', async () => {
+  const typed = $('apiKey').value.trim();
+  const key = (!typed || typed.includes('•')) ? state.key : typed;
+  if(!key){ setStatus('먼저 API 키를 넣어 주세요.', 'warn'); return; }
+  const btn = $('keyTest'); btn.disabled = true; btn.textContent = '확인 중…';
+  $('keyMsg').hidden = true;
+  try{
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {
+      headers: { 'x-goog-api-key': key }
+    });
+    if(!res.ok){ throw new Error('HTTP ' + res.status); }
+    const data = await res.json();
+    const imgs = (data.models || [])
+      .filter(m => /image|imagen|banana/i.test(m.name) && (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map(m => m.name.replace('models/',''));
+    const box = $('keyMsg');
+    box.hidden = false;
+    box.className = 'note ok';
+    box.innerHTML = '열쇠 살아 있음 · 이미지 모델 ' + imgs.length + '개 보임<br><span style="color:var(--muted);font-size:11px">'
+      + (imgs.slice(0,6).join(' · ') || '없음') + '</span>';
+    if(imgs.length){
+      const sel = $('modelSel');
+      sel.innerHTML = '';
+      imgs.forEach(n => {
+        const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o);
+      });
+      if(!imgs.includes(state.model)) { state.model = imgs[0]; LS.set('model', state.model); }
+      sel.value = state.model;
+    }
+    refreshKeyUI();
+  }catch(err){
+    const box = $('keyMsg');
+    box.hidden = false; box.className = 'note warn';
+    box.innerHTML = '열쇠 확인 실패 · ' + String(err.message || err)
+      + '<br><span style="font-size:11px">403이면 키가 틀렸거나 API 사용이 꺼져 있습니다(AI Studio › API 키).</span>';
+  }finally{
+    btn.disabled = false; btn.textContent = '열쇠 확인';
+  }
+});
+
+/* =========================================================
+   2. 종류 · 레이아웃
+   ========================================================= */
+function currentLayout(){
+  const list = TYPES[state.type].layouts;
+  return list.find(l => l.id === state.layout) || list[0];
+}
+function renderLayouts(){
+  const t = TYPES[state.type];
+  const wrap = $('layoutChips');
+  wrap.innerHTML = '';
+  const cur = currentLayout();
+  state.layout = cur.id;
+  t.layouts.forEach(l => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.dataset.layoutId = l.id;
+    b.setAttribute('aria-pressed', String(l.id === cur.id));
+    b.textContent = l.label;
+    b.addEventListener('click', () => {
+      state.layout = l.id;
+      [...wrap.children].forEach(c => c.setAttribute('aria-pressed', String(c.dataset.layoutId === l.id)));
+      syncLayoutText();
+    });
+    wrap.appendChild(b);
+  });
+  syncLayoutText();
+}
+function syncLayoutText(){
+  const l = currentLayout();
+  $('gridInfo').textContent = l.cols + ' × ' + l.rows + ' · ' + (l.cols*l.rows) + '칸';
+  $('layoutHint').textContent = l.hint;
+  $('typeHint').textContent = TYPES[state.type].hint;
+  $('tileViewWrap').hidden = state.type !== 'tile';
+  renderIdeas();
+}
+function renderIdeas(){
+  const wrap = $('ideaChips');
+  wrap.innerHTML = '';
+  TYPES[state.type].ideas.forEach(txt => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip idea';
+    b.textContent = txt;
+    b.addEventListener('click', () => { $('prompt').value = txt; });
+    wrap.appendChild(b);
+  });
+}
+$('typeSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-type]');
+  if(!b) return;
+  state.type = b.dataset.type; LS.set('type', state.type);
+  [...$('typeSeg').children].forEach(c => c.setAttribute('aria-pressed', String(c.dataset.type === state.type)));
+  state.layout = null;
+  renderLayouts();
+  updateGenLabel();
+});
+$('styleChips').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-style]');
+  if(!b) return;
+  state.style = b.dataset.style; LS.set('style', state.style);
+  [...$('styleChips').children].forEach(c => c.setAttribute('aria-pressed', String(c.dataset.style === state.style)));
+});
+$('tileView').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-view]');
+  if(!b) return;
+  state.tileView = b.dataset.view; LS.set('tileView', state.tileView);
+  [...$('tileView').children].forEach(c => c.setAttribute('aria-pressed', String(c.dataset.view === state.tileView)));
+});
+function updateGenLabel(){
+  const t = TYPES[state.type];
+  $('genLabel').textContent = state.type === 'char' ? 'Gemini로 생성'
+    : state.type === 'tile' ? 'Gemini로 타일 생성' : 'Gemini로 소품 생성';
+}
+
+/* =========================================================
+   3. 프롬프트 조립
+   ========================================================= */
+function buildPrompt(){
+  const user = $('prompt').value.trim();
+  const style = STYLES[state.style];
+  const t = TYPES[state.type];
+  const l = currentLayout();
+  const parts = [];
+
+  parts.push(user ? user : (state.type === 'char' ? '중갑을 입은 창병' : state.type === 'tile' ? '회색 석조 바닥' : '나무 상자'));
+
+  if(state.type === 'char'){
+    parts.push('Draw ' + t.subject + ' as a single character sprite sheet.');
+    parts.push('Style: ' + style.text + '.');
+    parts.push('Layout: ONE square image split into a ' + l.cols + ' by ' + l.rows + ' grid (' + (l.cols*l.rows) + ' cells), reading order left to right then top to bottom. Cell content: ' + l.frames + '.');
+    parts.push('The same character, same costume, same colours, same scale in every cell; feet on the same baseline; each figure fully inside its own cell with a small even margin and never crossing the cell edge.');
+  }else if(state.type === 'tile'){
+    const view = state.tileView === 'flat'
+      ? 'top-down flat orthographic view (classic 2D RPG tileset)'
+      : 'quarter-view / isometric-ish angle as used in 2.5D tactics RPG maps';
+    parts.push('Draw ' + t.subject + ' texture for a game tileset.');
+    parts.push('Style: ' + style.text + '.');
+    parts.push('View: ' + view + ', uniform lighting, no perspective vanishing point.');
+    parts.push('Layout: ONE square image split into a ' + l.cols + ' by ' + l.rows + ' grid of ' + (l.cols*l.rows) + ' tile(s). Every cell is a single tile that fills its cell edge to edge with NO margin, NO border and NO gap; the pattern must tile seamlessly when repeated; no object standing on top, no shadow of an object, no vignette, flat even lighting.');
+  }else{
+    parts.push('Draw ' + t.subject + ' for a game map.');
+    parts.push('Style: ' + style.text + '.');
+    parts.push('Layout: ONE square image split into a ' + l.cols + ' by ' + l.rows + ' grid of ' + (l.cols*l.rows) + ' item(s), each item centred inside its own cell, variants of the same family, seen from the same camera angle as the game (2.5D quarter view), sitting on the ground.');
+    parts.push('Each item fully inside its cell with even margin, no overlap between cells.');
+  }
+
+  const keyHex = ($('chroma').value || '#00ff00').toUpperCase();
+  const keyName = keyHex === '#00FF00' ? 'pure green' : keyHex === '#FF00FF' ? 'pure magenta' : keyHex === '#0000FF' ? 'pure blue' : keyHex === '#FFFFFF' ? 'pure white' : 'a single flat colour';
+  parts.push('Background: every cell has a completely flat, uniform, solid ' + keyName + ' (' + keyHex + ') background, exactly one colour, no gradient, no vignette, no texture, no ground shadow, no floor plane.');
+  parts.push('No text, no letters, no numbers, no labels, no watermark, no frame, no grid lines, no UI.');
+  parts.push('Crisp pixel-art edges, sharp silhouettes, high contrast against the ' + keyName + ' background.');
+  return parts.join(' ');
+}
+
+/* =========================================================
+   4. Gemini 생성
+   ========================================================= */
+async function geminiGenerate(){
+  const prompt = buildPrompt();
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/'
+    + encodeURIComponent(state.model) + ':generateContent';
+  const body = {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { responseModalities: ['IMAGE'] }
+  };
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'x-goog-api-key': state.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if(!res.ok){
+    let detail = '';
+    try{
+      const j = await res.json();
+      detail = (j.error && j.error.message) || '';
+    }catch(e){}
+    const err = new Error('HTTP ' + res.status + (detail ? ' · ' + detail.slice(0,220) : ''));
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  const cand = (data.candidates || [])[0];
+  const parts = (cand && cand.content && cand.content.parts) || [];
+  let b64 = null, mime = 'image/png';
+  for(const p of parts){
+    const d = p.inlineData || p.inline_data;
+    if(d && d.data){ b64 = d.data; mime = d.mimeType || d.mime_type || mime; break; }
+  }
+  if(!b64){
+    const txt = parts.map(p => p.text).filter(Boolean).join(' ').slice(0,160);
+    throw new Error('이미지가 오지 않았습니다' + (txt ? ' · 모델 응답: ' + txt : ' · 응답에 이미지 파트가 없음'));
+  }
+  const img = new Image();
+  const src = 'data:' + mime + ';base64,' + b64;
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = () => reject(new Error('이미지 디코딩 실패'));
+    img.src = src;
+  });
+  return img;
+}
+
+/* =========================================================
+   5. 샘플(데모) — 열쇠 없이 파이프라인 확인용
+   ========================================================= */
+function demoCanvas(cols, rows, size){
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  g.fillStyle = '#00ff00';
+  g.fillRect(0, 0, size, size);
+  const cw = size / cols, ch = size / rows;
+  const l = currentLayout();
+  const dirs = l.dirs || 1;
+  for(let r = 0; r < rows; r++){
+    for(let col = 0; col < cols; col++){
+      const i = r * cols + col;
+      const view = dirs > 1 ? (cols === 4 ? col : i % 4) : 0;
+      const step = dirs > 1 ? (cols === 4 ? r : 0) : i;
+      g.save();
+      g.beginPath(); g.rect(col*cw, r*ch, cw, ch); g.clip();
+      if(state.type === 'char') drawDemoChar(g, col*cw, r*ch, cw, ch, step, cols, rows, view);
+      else if(state.type === 'tile') drawDemoTile(g, col*cw, r*ch, cw, ch, i);
+      else drawDemoProp(g, col*cw, r*ch, cw, ch, i);
+      g.restore();
+    }
+  }
+  // 모델 출력처럼 배경에 미세한 잡색을 넣어 후처리가 의미 있게
+  const id = g.getImageData(0, 0, size, size);
+  const d = id.data;
+  for(let p = 0; p < d.length; p += 4){
+    if(Math.abs(d[p]-0) < 3 && Math.abs(d[p+1]-255) < 3 && Math.abs(d[p+2]-0) < 3){
+      d[p]   = Math.max(0, Math.min(255, 0   + (Math.random()*14|0)));
+      d[p+1] = Math.max(0, Math.min(255, 248 + (Math.random()*8|0)));
+      d[p+2] = Math.max(0, Math.min(255, 0   + (Math.random()*14|0)));
+    }
+  }
+  g.putImageData(id, 0, 0);
+  return c;
+}
+function drawDemoChar(g, x, y, w, h, i, cols, rows, view){
+  view = view || 0;                       // 0앞 1뒤 2좌 3우
+  const walk = [0, 1, -1, 0][i % 4];
+  const atk = state.layout === 'atk4';
+  const cx = x + w/2, base = y + h*0.86, s = Math.min(w, h);
+  const skin = '#f2c9a0', armor = '#8fa2b8', armor2 = '#6c7f96', cloth = '#a83a2e', edge = '#2a2018';
+  g.strokeStyle = edge; g.lineWidth = Math.max(2, s*0.012); g.lineJoin = 'round';
+  // 그림자는 넣지 않는다(투명화 확인용)
+  // 다리
+  g.strokeStyle = edge; g.lineWidth = Math.max(3, s*0.028); g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(cx - s*0.05, base - s*0.20);
+  g.lineTo(cx - s*0.05 + walk*s*0.055, base);
+  g.moveTo(cx + s*0.05, base - s*0.20);
+  g.lineTo(cx + s*0.05 - walk*s*0.055, base);
+  g.stroke();
+  g.strokeStyle = armor2; g.lineWidth = Math.max(2, s*0.018);
+  g.beginPath();
+  g.moveTo(cx - s*0.05, base - s*0.20);
+  g.lineTo(cx - s*0.05 + walk*s*0.055, base);
+  g.moveTo(cx + s*0.05, base - s*0.20);
+  g.lineTo(cx + s*0.05 - walk*s*0.055, base);
+  g.stroke();
+  // 버짐신
+  g.fillStyle = '#4a3728';
+  g.fillRect(cx - s*0.105 + walk*s*0.055, base - s*0.035, s*0.10, s*0.05);
+  g.fillRect(cx + s*0.005 - walk*s*0.055, base - s*0.035, s*0.10, s*0.05);
+  // 몸통
+  g.fillStyle = cloth;
+  g.beginPath();
+  g.moveTo(cx - s*0.13, base - s*0.52);
+  g.lineTo(cx + s*0.13, base - s*0.52);
+  g.lineTo(cx + s*0.16, base - s*0.18);
+  g.lineTo(cx - s*0.16, base - s*0.18);
+  g.closePath(); g.fill();
+  g.strokeStyle = edge; g.lineWidth = Math.max(2, s*0.012); g.stroke();
+  // 흉갑
+  g.fillStyle = armor;
+  g.beginPath();
+  g.moveTo(cx - s*0.12, base - s*0.50);
+  g.lineTo(cx + s*0.12, base - s*0.50);
+  g.lineTo(cx + s*0.10, base - s*0.30);
+  g.lineTo(cx - s*0.10, base - s*0.30);
+  g.closePath(); g.fill(); g.stroke();
+  // 하이라이트 + 허리띠
+  g.fillStyle = 'rgba(255,255,255,.22)';
+  g.fillRect(cx - s*0.10, base - s*0.49, s*0.04, s*0.17);
+  g.fillStyle = '#6b4a2a';
+  g.fillRect(cx - s*0.155, base - s*0.26, s*0.31, s*0.035);
+  g.fillStyle = '#e6b95a';
+  g.fillRect(cx - s*0.022, base - s*0.262, s*0.044, s*0.039);
+  // 견갑
+  g.fillStyle = armor2;
+  g.beginPath(); g.ellipse(cx - s*0.135, base - s*0.48, s*0.045, s*0.035, -0.3, 0, Math.PI*2); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(cx + s*0.135, base - s*0.48, s*0.045, s*0.035, 0.3, 0, Math.PI*2); g.fill(); g.stroke();
+  // 팔
+  g.strokeStyle = armor2; g.lineWidth = Math.max(3, s*0.03); g.lineCap = 'round';
+  g.beginPath();
+  if(atk){
+    const swing = i === 0 ? -0.6 : i === 1 ? 1.5 : i === 2 ? 2.2 : 0.4;
+    const hx = cx + Math.cos(swing - 1.2) * s*0.26, hy = base - s*0.44 + Math.sin(swing - 1.2) * s*0.16;
+    g.moveTo(cx - s*0.12, base - s*0.46); g.lineTo(hx, hy);
+    g.moveTo(cx + s*0.12, base - s*0.46); g.lineTo(cx + s*0.12 + swing*s*0.04, base - s*0.26);
+  }else{
+    g.moveTo(cx - s*0.12, base - s*0.46); g.lineTo(cx - s*0.17 - walk*s*0.02, base - s*0.24);
+    g.moveTo(cx + s*0.12, base - s*0.46); g.lineTo(cx + s*0.17 - walk*s*0.02, base - s*0.24);
+  }
+  g.stroke();
+  // 창
+  if(state.type === 'char'){
+    g.strokeStyle = '#7a5433'; g.lineWidth = Math.max(2, s*0.014);
+    const ax = cx + s*0.24, ay0 = base - s*0.62, ay1 = base - s*0.04;
+    g.beginPath(); g.moveTo(ax, ay0); g.lineTo(ax, ay1); g.stroke();
+    g.fillStyle = '#cfd8e2';
+    g.beginPath(); g.moveTo(ax, ay0 - s*0.08); g.lineTo(ax - s*0.035, ay0 + s*0.02); g.lineTo(ax + s*0.035, ay0 + s*0.02); g.closePath(); g.fill();
+    g.strokeStyle = edge; g.lineWidth = Math.max(1.5, s*0.008); g.stroke();
+  }
+  // 머리
+  g.fillStyle = skin;
+  g.beginPath(); g.arc(cx, base - s*0.62, s*0.115, 0, Math.PI*2); g.fill();
+  g.strokeStyle = edge; g.lineWidth = Math.max(2, s*0.012); g.stroke();
+  // 뒤통수이면 얼굴 대신 머리칼
+  if(view === 1){
+    g.fillStyle = '#3a2c22';
+    g.beginPath(); g.arc(cx, base - s*0.62, s*0.105, 0, Math.PI*2); g.fill();
+  }
+  // 투구
+  g.fillStyle = armor;
+  g.beginPath();
+  g.arc(cx, base - s*0.645, s*0.125, Math.PI*1.02, Math.PI*2.02);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = cloth;
+  g.fillRect(cx - s*0.02, base - s*0.78, s*0.04, s*0.06);
+  // 눈 (방향에 따라)
+  if(view !== 1){
+    g.fillStyle = '#2a2018';
+    if(view === 0){
+      g.fillRect(cx - s*0.05, base - s*0.60, s*0.025, s*0.022);
+      g.fillRect(cx + s*0.025, base - s*0.60, s*0.025, s*0.022);
+    }else if(view === 2){
+      g.fillRect(cx - s*0.075, base - s*0.60, s*0.026, s*0.022);
+      g.fillStyle = skin;
+      g.beginPath(); g.arc(cx + s*0.09, base - s*0.60, s*0.05, 0, Math.PI*2); g.fill();
+    }else{
+      g.fillRect(cx + s*0.045, base - s*0.60, s*0.026, s*0.022);
+      g.fillStyle = skin;
+      g.beginPath(); g.arc(cx - s*0.09, base - s*0.60, s*0.05, 0, Math.PI*2); g.fill();
+    }
+  }
+  // 뒤면 망토
+  if(view === 1){
+    g.fillStyle = cloth;
+    g.beginPath();
+    g.moveTo(cx - s*0.15, base - s*0.50);
+    g.lineTo(cx + s*0.15, base - s*0.50);
+    g.lineTo(cx + s*0.19, base - s*0.12);
+    g.lineTo(cx - s*0.19, base - s*0.12);
+    g.closePath(); g.fill();
+    g.strokeStyle = edge; g.lineWidth = Math.max(2, s*0.012); g.stroke();
+  }
+}
+function drawDemoTile(g, x, y, w, h, i){
+  const palettes = [
+    ['#5b626b','#6d7580','#4a515a'], ['#6b5540','#7d6449','#56442f'],
+    ['#4f6248','#5d7253','#414f3b'], ['#6d5a63','#7d6a74','#584a51']
+  ];
+  const p = palettes[i % palettes.length];
+  g.fillStyle = p[0]; g.fillRect(x, y, w, h);
+  const rows2 = 4, brickH = h / rows2;
+  for(let r = 0; r < rows2; r++){
+    for(let c = 0; c < 2; c++){
+      const bw = w / 2;
+      const off = (r % 2) ? bw/2 : 0;
+      g.fillStyle = ((r + c) % 2) ? p[1] : p[2];
+      g.fillRect(x + c*bw + off, y + r*brickH, bw - w*0.012, brickH - h*0.012);
+      g.fillRect(x + c*bw + off - w, y + r*brickH, bw, brickH);  // 이음새 없이 반복
+    }
+  }
+  g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = Math.max(1, w*0.008);
+  g.strokeRect(x, y, w, h);
+}
+function drawDemoProp(g, x, y, w, h, i){
+  const cx = x + w/2, base = y + h*0.80, s = Math.min(w, h);
+  const kinds = i % 4;
+  if(kinds === 0){ // 상자
+    g.fillStyle = '#8a6b43';
+    g.fillRect(cx - s*0.22, base - s*0.34, s*0.44, s*0.34);
+    g.fillStyle = '#a8814f';
+    g.fillRect(cx - s*0.24, base - s*0.38, s*0.48, s*0.08);
+    g.strokeStyle = '#3a2a18'; g.lineWidth = Math.max(2, s*0.012);
+    g.strokeRect(cx - s*0.22, base - s*0.34, s*0.44, s*0.34);
+    g.beginPath(); g.moveTo(cx - s*0.22, base - s*0.18); g.lineTo(cx + s*0.22, base - s*0.18); g.stroke();
+  }else if(kinds === 1){ // 검
+    g.save(); g.translate(cx, base - s*0.02); g.rotate(-0.35);
+    g.fillStyle = '#c9d3de'; g.fillRect(-s*0.03, -s*0.52, s*0.06, s*0.42);
+    g.fillStyle = '#e6b95a'; g.fillRect(-s*0.10, -s*0.12, s*0.20, s*0.05);
+    g.fillStyle = '#6b4a2a'; g.fillRect(-s*0.025, -s*0.08, s*0.05, s*0.16);
+    g.restore();
+  }else if(kinds === 2){ // 나무
+    g.fillStyle = '#6b4a2a'; g.fillRect(cx - s*0.04, base - s*0.30, s*0.08, s*0.30);
+    g.fillStyle = '#3f7a4a';
+    g.beginPath(); g.arc(cx, base - s*0.44, s*0.20, 0, Math.PI*2); g.fill();
+    g.fillStyle = '#4f9159';
+    g.beginPath(); g.arc(cx - s*0.07, base - s*0.50, s*0.13, 0, Math.PI*2); g.fill();
+    g.strokeStyle = '#24402a'; g.lineWidth = Math.max(2, s*0.01);
+    g.beginPath(); g.arc(cx, base - s*0.44, s*0.20, 0, Math.PI*2); g.stroke();
+  }else{ // 항아리
+    g.fillStyle = '#7d5a4a';
+    g.beginPath();
+    g.ellipse(cx, base - s*0.18, s*0.17, s*0.20, 0, 0, Math.PI*2); g.fill();
+    g.fillStyle = '#8f6a58';
+    g.beginPath(); g.ellipse(cx, base - s*0.34, s*0.08, s*0.05, 0, 0, Math.PI*2); g.fill();
+    g.strokeStyle = '#3a2a22'; g.lineWidth = Math.max(2, s*0.01);
+    g.beginPath(); g.ellipse(cx, base - s*0.18, s*0.17, s*0.20, 0, 0, Math.PI*2); g.stroke();
+  }
+}
+
+/* =========================================================
+   6. 후처리 — 크로마 제거 · 바운딩박스 정렬
+   ========================================================= */
+function hexToRgb(hex){
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  const n = m ? parseInt(m[1], 16) : 0x00ff00;
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+/* 한 칸의 배경색을 모서리에서 추정 */
+function guessBg(data, w, h, x0, y0, cw, ch){
+  const picks = [
+    [x0+1,y0+1],[x0+cw-2,y0+1],[x0+1,y0+ch-2],[x0+cw-2,y0+ch-2],
+    [x0+(cw>>1),y0+1],[x0+(cw>>1),y0+ch-2],[x0+1,y0+(ch>>1)],[x0+cw-2,y0+(ch>>1)]
+  ];
+  let r=0,g=0,b=0,n=0;
+  for(const [x,y] of picks){
+    if(x<0||y<0||x>=w||y>=h) continue;
+    const p = (y*w+x)*4;
+    r += data[p]; g += data[p+1]; b += data[p+2]; n++;
+  }
+  return { r: Math.round(r/n), g: Math.round(g/n), b: Math.round(b/n) };
+}
+
+/* 칸 하나 처리: 크로마 제거 → 가장자리 매팅 → bbox */
+function processCell(srcData, sw, sh, x0, y0, cw, ch, opt){
+  const bg = opt.chroma;
+  const t0 = opt.tol;
+  const t1 = t0 * 1.9;
+  const w = cw, h = ch;
+  const n = w * h;
+  const out = new Uint8ClampedArray(n*4);
+  const A = new Float32Array(n).fill(255);
+
+  // 1) 거리 기반 알파 + 언믹싱
+  for(let y = 0; y < h; y++){
+    for(let x = 0; x < w; x++){
+      const sp = ((y0+y)*sw + (x0+x))*4;
+      const i = y*w + x, dp = i*4;
+      let r = srcData[sp], g = srcData[sp+1], b = srcData[sp+2];
+      const a0 = srcData[sp+3];
+      let a = a0;
+      if(opt.alphaOn){
+        const dr = r-bg.r, dg = g-bg.g, db = b-bg.b;
+        const d = Math.sqrt(dr*dr + dg*dg + db*db);
+        if(d <= t0){ a = 0; }
+        else if(d < t1){
+          a = a0 * Math.pow((d - t0) / (t1 - t0), 1.1);
+          if(a > 3){
+            const al = a / 255, ia = 1 / al;
+            r = Math.min(255, Math.max(0, (r - (1-al)*bg.r) * ia));
+            g = Math.min(255, Math.max(0, (g - (1-al)*bg.g) * ia));
+            b = Math.min(255, Math.max(0, (b - (1-al)*bg.b) * ia));
+          }
+        }
+      }
+      out[dp] = r; out[dp+1] = g; out[dp+2] = b; out[dp+3] = a;
+      A[i] = a;
+    }
+  }
+
+  // 2) 가장자리 매팅 — 투명 칸에 맞닿은 픽셀은 속 색(F)을 구해 커버리지를 다시 계산
+  if(opt.alphaOn){
+    const isEdge = new Uint8Array(n);
+    for(let y = 0; y < h; y++){
+      for(let x = 0; x < w; x++){
+        const i = y*w + x;
+        if(A[i] === 0) continue;
+        let edge = false;
+        for(let dy = -1; dy <= 1 && !edge; dy++){
+          for(let dx = -1; dx <= 1; dx++){
+            const nx = x+dx, ny = y+dy;
+            if(nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            if(A[ny*w + nx] === 0){ edge = true; break; }
+          }
+        }
+        if(edge) isEdge[i] = 1;
+      }
+    }
+    for(let y = 0; y < h; y++){
+      for(let x = 0; x < w; x++){
+        const i = y*w + x;
+        if(!isEdge[i] || A[i] === 0) continue;
+        const dp = i*4;
+        const cr = out[dp], cg = out[dp+1], cb = out[dp+2], a0 = A[i];
+        let fr = 0, fg = 0, fb = 0, fn = 0;
+        for(let dy = -2; dy <= 2; dy++){
+          for(let dx = -2; dx <= 2; dx++){
+            const nx = x+dx, ny = y+dy;
+            if(nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            const j = ny*w + nx;
+            if(isEdge[j] || A[j] < 200) continue;      // 속(the solid inside)만
+            const q = j*4;
+            fr += out[q]; fg += out[q+1]; fb += out[q+2]; fn++;
+          }
+        }
+        if(!fn) continue;
+        fr /= fn; fg /= fn; fb /= fn;
+        const vr = fr-bg.r, vg = fg-bg.g, vb = fb-bg.b;
+        const den = vr*vr + vg*vg + vb*vb;
+        if(den < 900) continue;
+        let est = ((cr-bg.r)*vr + (cg-bg.g)*vg + (cb-bg.b)*vb) / den;
+        est = Math.max(0, Math.min(1, est));
+        if(est >= 0.995) continue;
+        const aNew = a0 * est;
+        if(est > 0.02){
+          const ie = 1/est;
+          out[dp]   = Math.min(255, Math.max(0, bg.r + (cr-bg.r)*ie));
+          out[dp+1] = Math.min(255, Math.max(0, bg.g + (cg-bg.g)*ie));
+          out[dp+2] = Math.min(255, Math.max(0, bg.b + (cb-bg.b)*ie));
+        }
+        out[dp+3] = aNew;
+        A[i] = aNew;
+      }
+    }
+  }
+  if(!opt.alphaOn) return { data: out, w, h, bbox: {x:0,y:0,w,h}, filled: 1 };
+
+  // 3) 가장자리 flood fill
+  if(opt.flood){
+    const seen = new Uint8Array(n);
+    const qx = [], qy = [];
+    const push = (x,y) => {
+      const i = y*w+x;
+      if(seen[i]) return;
+      if(A[i] !== 0) return;
+      seen[i] = 1; qx.push(x); qy.push(y);
+    };
+    for(let x = 0; x < w; x++){ push(x,0); push(x,h-1); }
+    for(let y = 0; y < h; y++){ push(0,y); push(w-1,y); }
+    let head = 0;
+    while(head < qx.length){
+      const x = qx[head], y = qy[head]; head++;
+      if(x > 0)   push(x-1,y);
+      if(x < w-1) push(x+1,y);
+      if(y > 0)   push(x,y-1);
+      if(y < h-1) push(x,y+1);
+      if(qx.length > n*4) break;
+    }
+  }
+
+  // 4) 속살까지 같은 색
+  if(opt.holes){
+    for(let i = 0; i < n; i++){
+      if(A[i] === 0) continue;
+      const p = i*4;
+      const dr = out[p]-bg.r, dg = out[p+1]-bg.g, db = out[p+2]-bg.b;
+      if(Math.sqrt(dr*dr+dg*dg+db*db) <= t0*0.92){ A[i] = 0; out[p+3] = 0; }
+    }
+  }
+
+  // 5) 바운딩박스
+  let minX = w, minY = h, maxX = -1, maxY = -1, filled = 0;
+  for(let y = 0; y < h; y++){
+    for(let x = 0; x < w; x++){
+      if(A[y*w+x] > 10){
+        filled++;
+        if(x < minX) minX = x;
+        if(x > maxX) maxX = x;
+        if(y < minY) minY = y;
+        if(y > maxY) maxY = y;
+      }
+    }
+  }
+  const bbox = maxX < 0 ? {x:0,y:0,w:0,h:0} : { x:minX, y:minY, w:maxX-minX+1, h:maxY-minY+1 };
+  return { data: out, w, h, bbox, filled: filled / n };
+}
+
+/* 시트 만들기: 모든 칸을 같은 배율로 정규화 */
+function buildSheet(img, opt){
+  const l = currentLayout();
+  const cols = l.cols, rows = l.rows;
+  const isTile = state.type === 'tile';
+  const SW = img.naturalWidth || img.width, SH = img.naturalHeight || img.height;
+  const tmp = document.createElement('canvas');
+  tmp.width = SW; tmp.height = SH;
+  const tg = tmp.getContext('2d', { willReadFrequently: true });
+  tg.drawImage(img, 0, 0, SW, SH);
+  const full = tg.getImageData(0, 0, SW, SH);
+  const cw = Math.floor(SW / cols), ch = Math.floor(SH / rows);
+
+  const chroma = opt.autoBg ? guessBg(full.data, SW, SH, 0, 0, SW, SH) : opt.chroma;
+  const cells = [];
+  let maxExtent = 1, fillSum = 0;
+  for(let r = 0; r < rows; r++){
+    for(let c = 0; c < cols; c++){
+      const res = processCell(full.data, SW, SH, c*cw, r*ch, cw, ch, {
+        chroma, tol: opt.tol, flood: isTile ? false : opt.flood,
+        holes: isTile ? false : opt.holes, alphaOn: isTile ? false : opt.alphaOn
+      });
+      const cc = document.createElement('canvas');
+      cc.width = cw; cc.height = ch;
+      cc.getContext('2d').putImageData(new ImageData(res.data, cw, ch), 0, 0);
+      cells.push({ canvas: cc, bbox: res.bbox, filled: res.filled, w: cw, h: ch });
+      fillSum += res.filled;
+      maxExtent = Math.max(maxExtent, Math.max(res.bbox.w, res.bbox.h));
+    }
+  }
+
+  const cellOut = isTile ? opt.cellSize : opt.cellSize;
+  const pad = Math.round(cellOut * 0.06);
+  // 칸마다 같은 배율(캐릭터가 컷마다 커졌다 작아지지 않게)
+  const usable = cellOut - pad*2;
+  const scale = isTile ? 1 : Math.min(usable / Math.max(1, maxExtent), 4);
+
+  const sheet = document.createElement('canvas');
+  sheet.width = cellOut * cols;
+  sheet.height = cellOut * rows;
+  const sg = sheet.getContext('2d');
+  sg.imageSmoothingEnabled = false;
+
+  cells.forEach((cell, i) => {
+    const r = Math.floor(i / cols), c = i % cols;
+    const dx = c*cellOut, dy = r*cellOut;
+    if(isTile){
+      sg.drawImage(cell.canvas, 0, 0, cw, ch, dx, dy, cellOut, cellOut);
+      return;
+    }
+    const bb = cell.bbox;
+    if(bb.w <= 0) return;
+    const dw = Math.max(1, Math.round(bb.w * scale));
+    const dh = Math.max(1, Math.round(bb.h * scale));
+    let ox, oy;
+    if(opt.center){
+      ox = dx + Math.round((cellOut - dw) / 2);
+      const isChar = state.type === 'char';
+      oy = isChar ? (dy + cellOut - pad - dh) : dy + Math.round((cellOut - dh) / 2);
+    }else{
+      ox = dx + Math.round(bb.x * scale);
+      oy = dy + Math.round(bb.y * scale);
+    }
+    sg.drawImage(cell.canvas, bb.x, bb.y, bb.w, bb.h, ox, oy, dw, dh);
+  });
+
+  return {
+    canvas: sheet, cols, rows, cell: cellOut, dirs: l.dirs,
+    framesPerDir: (cols*rows) / l.dirs, type: state.type, layoutId: l.id,
+    fill: fillSum / cells.length, cells, scale, detectedBg: chroma
+  };
+}
+
+/* =========================================================
+   7. 미리보기
+   ========================================================= */
+const preview = $('preview');
+const pctx = preview.getContext('2d');
+
+function frameIndexFor(dir, frame){
+  const s = state.sheet;
+  if(!s) return 0;
+  if(s.dirs > 1){
+    if(s.dirs === 4 && s.cols === 4 && s.rows === 2){ // 4방향×2컷: 열=방향, 행=프레임
+      return frame * s.cols + dir;
+    }
+    return dir; // 4방향 1컷
+  }
+  return frame;
+}
+function drawPreview(){
+  const s = state.sheet;
+  if(!s){ return; }
+  const total = s.cols * s.rows;
+  const idx = Math.min(frameIndexFor(state.dir, state.frame), total - 1);
+  const cs = s.cell;
+  const srcX = (idx % s.cols) * cs;
+  const srcY = Math.floor(idx / s.cols) * cs;
+  const z = state.zoom;
+  preview.width = cs * z;
+  preview.height = cs * z;
+  preview.hidden = false;
+  $('stageEmpty').hidden = true;
+  pctx.imageSmoothingEnabled = false;
+  pctx.clearRect(0, 0, preview.width, preview.height);
+  pctx.drawImage(s.canvas, srcX, srcY, cs, cs, 0, 0, preview.width, preview.height);
+  [...$('frameStrip').children].forEach((b, i) => b.setAttribute('aria-current', String(i === idx)));
+}
+function rebuildStrip(){
+  const s = state.sheet;
+  const strip = $('frameStrip');
+  strip.innerHTML = '';
+  if(!s){ strip.hidden = true; return; }
+  strip.hidden = false;
+  const total = s.cols * s.rows;
+  for(let i = 0; i < total; i++){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', (i+1) + '번째 칸');
+    const c = document.createElement('canvas');
+    c.width = c.height = 48;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const cs = s.cell, pad = Math.round(cs*0.06);
+    g.drawImage(s.canvas, (i % s.cols)*cs, Math.floor(i/s.cols)*cs, cs, cs, 0, 0, 48, 48);
+    b.appendChild(c);
+    b.addEventListener('click', () => {
+      state.playing = false;
+      setPlayingUI();
+      if(s.dirs > 1 && s.cols === 4){ state.dir = i % s.cols; state.frame = Math.floor(i/s.cols); syncDirUI(); }
+      else state.frame = i;
+      drawPreview();
+    });
+    strip.appendChild(b);
+  }
+  drawPreview();
+}
+function syncDirUI(){
+  const s = state.sheet;
+  const bar = $('dirBar');
+  const names = ['앞', '뒤', '좌', '우'];
+  if(!s || s.dirs <= 1){ bar.hidden = true; bar.innerHTML = ''; return; }
+  bar.hidden = false;
+  bar.innerHTML = '';
+  for(let d = 0; d < s.dirs; d++){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = names[d] || ('방향 ' + (d+1));
+    b.setAttribute('aria-pressed', String(d === state.dir));
+    b.addEventListener('click', () => { state.dir = d; syncDirUI(); drawPreview(); });
+    bar.appendChild(b);
+  }
+}
+function setPlayingUI(){
+  $('playBtn').textContent = state.playing ? '❚❚' : '▶';
+  $('playBtn').setAttribute('aria-label', state.playing ? '멈춤' : '재생');
+}
+let lastT = 0, acc = 0;
+function loop(t){
+  if(state.sheet && state.playing){
+    if(!lastT) lastT = t;
+    acc += (t - lastT) / 1000;
+    lastT = t;
+    const dur = 1 / state.fps;
+    if(acc >= dur){
+      acc = 0;
+      const s = state.sheet;
+      const maxFrame = s.dirs > 1 ? (s.cols === 4 ? s.rows : 1) : Math.floor((s.cols*s.rows)/Math.max(1,s.dirs));
+      state.frame = (state.frame + 1) % Math.max(1, maxFrame);
+      drawPreview();
+    }
+  }else{
+    lastT = t;
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+$('playBtn').addEventListener('click', () => {
+  state.playing = !state.playing; lastT = 0; acc = 0; setPlayingUI();
+});
+$('fps').addEventListener('input', (e) => {
+  state.fps = parseInt(e.target.value, 10);
+  $('fpsVal').textContent = state.fps;
+});
+$('zoom').addEventListener('input', (e) => {
+  state.zoom = parseInt(e.target.value, 10);
+  $('zoomVal').textContent = state.zoom + '×';
+  drawPreview();
+});
+$('bgToggle').addEventListener('click', () => {
+  $('stageBox').classList.toggle('solid');
+});
+
+/* =========================================================
+   8. 파이프라인 실행
+   ========================================================= */
+function readOpts(){
+  return {
+    chroma: hexToRgb($('chroma').value),
+    tol: parseInt($('tol').value, 10),
+    flood: $('optFlood').checked,
+    holes: $('optHoles').checked,
+    center: $('optCenter').checked,
+    alphaOn: $('optAlpha').checked,
+    autoBg: $('optAutoBg').checked,
+    cellSize: parseInt($('cellSize').value, 10)
+  };
+}
+function setBusy(on, label){
+  state.busy = on;
+  $('genBtn').disabled = on;
+  $('demoBtn').disabled = on;
+  $('uploadBtn').disabled = on;
+  const icon = $('genIcon');
+  if(on){
+    icon.innerHTML = '<span class="spinner"></span>';
+    if(label) $('genLabel').textContent = label;
+  }else{
+    icon.textContent = '✦';
+    updateGenLabel();
+  }
+}
+function runPipeline(img){
+  state.raw = img;
+  const opt = readOpts();
+  const sheet = buildSheet(img, opt);
+  state.sheet = sheet;
+  state.frame = 0; state.dir = 0;
+  $('reprocBtn').disabled = false;
+  $('dlPng').disabled = false;
+  $('dlJson').disabled = false;
+  $('playBtn').disabled = false;
+  state.playing = true; setPlayingUI();
+  syncDirUI();
+  rebuildStrip();
+  const isTile = state.type === 'tile';
+  $('stageBox').classList.toggle('solid', isTile);
+  const l = currentLayout();
+  $('sheetInfo').textContent = l.cols + '×' + l.rows + ' · ' + sheet.cell + 'px';
+  $('infoSheet').textContent = sheet.canvas.width + ' × ' + sheet.canvas.height + ' px';
+  $('infoCell').textContent = sheet.cell + ' px · ' + (sheet.cols*sheet.rows) + '칸';
+  const pct = Math.round(sheet.fill * 100);
+  $('infoFill').textContent = isTile ? '타일 꽉 참' : pct + '% ' + (pct < 3 ? '(비었을 수 있음)' : '');
+  $('dlPngLabel').textContent = isTile ? '↓ PNG 타일' : '↓ PNG 시트';
+  const guess = $('bgGuess');
+  if(opt.autoBg && !isTile){
+    const c = sheet.detectedBg;
+    const hex = '#' + [c.r, c.g, c.b].map(v => v.toString(16).padStart(2,'0')).join('');
+    guess.hidden = false;
+    guess.innerHTML = '모서리에서 잡은 배경색 <b>' + hex + '</b>';
+  }else{
+    guess.hidden = true;
+  }
+  $('promptPeekBox').hidden = isTile;
+  $('promptPeek').innerHTML = '쓰인 프롬프트: <span style="color:var(--ink2)">'
+    + buildPrompt().slice(0, 320).replace(/</g,'&lt;') + '…</span>';
+}
+
+$('genBtn').addEventListener('click', async () => {
+  if(state.busy) return;
+  if(!state.key){
+    $('keyBox').classList.add('open');
+    $('keyToggle').textContent = '닫기';
+    $('keyToggle').setAttribute('aria-expanded','true');
+    setStatus('Gemini로 만들려면 <b>API 키</b>가 필요합니다. 키 없이도 <b>샘플</b>이나 <b>올리기</b>로 미리 볼 수 있어요.', 'warn');
+    return;
+  }
+  setBusy(true, '그리는 중…');
+  setStatus('Gemini에 요청 중… (10~30초 걸립니다)', '');
+  $('prog').hidden = false; $('prog').value = 0.35;
+  try{
+    const img = await geminiGenerate();
+    $('prog').value = 0.8;
+    runPipeline(img);
+    $('prog').value = 1;
+    setStatus('시트 완성 · 칸별 투명화·정렬을 마쳤습니다.', 'ok');
+  }catch(err){
+    const msg = String(err.message || err);
+    let extra = '';
+    if(err.status === 429){
+      extra = '<br><span style="font-size:11px">이 키의 프로젝트에 이미지 생성 무료 쿼터가 없습니다(limit 0). '
+        + '결제를 연결한 키를 쓰거나, 제미나이·ChatGPT에서 이미지를 만들어 <b>🖼 올리기</b>로 넣으면 같은 후처리를 그대로 씁니다.</span>';
+    }else if(err.status === 400){
+      extra = '<br><span style="font-size:11px">모델이 이 요청 형식을 거절했습니다. 열쇠 카드에서 <b>열쇠 확인</b>을 눌러 사용 가능한 이미지 모델을 다시 골라 보세요.</span>';
+    }else if(err.status === 403){
+      extra = '<br><span style="font-size:11px">키가 틀렸거나 이미지 API가 꺼져 있습니다.</span>';
+    }
+    setStatus('생성 실패 · ' + msg.replace(/</g,'&lt;') + extra, 'warn');
+    $('prog').hidden = true;
+  }finally{
+    setBusy(false);
+    setTimeout(() => { $('prog').hidden = true; $('prog').value = 0; }, 600);
+  }
+});
+
+$('uploadBtn').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    runPipeline(img);
+    setStatus('올린 이미지로 후처리했습니다. 마음에 안 들면 <b>다듬기</b>에서 배경색·오차를 조절하고 <b>후처리 다시</b>.', 'ok');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); setStatus('이미지를 열 수 없습니다(HEIC 등은 PNG/JPG로 바꿔 주세요).', 'warn'); };
+  img.src = url;
+  e.target.value = '';
+});
+
+$('demoBtn').addEventListener('click', () => {
+  if(state.busy) return;
+  const l = currentLayout();
+  const size = 1024;
+  const c = demoCanvas(l.cols, l.rows, size);
+  const img = new Image();
+  img.onload = () => {
+    runPipeline(img);
+    setStatus('샘플 시트입니다 — 생성 모델 대신 직접 그린 도형이라, 투명화·정렬·재생·저장 흐름만 확인하세요.', '');
+  };
+  img.src = c.toDataURL('image/png');
+});
+
+$('reprocBtn').addEventListener('click', () => {
+  if(!state.raw) return;
+  runPipeline(state.raw);
+  setStatus('다듬기 설정으로 다시 처리했습니다.', 'ok');
+});
+
+/* 슬라이더 실시간 */
+const liveIds = ['tol','chroma','cellSize','optFlood','optHoles','optCenter','optAlpha','optAutoBg'];
+liveIds.forEach(id => {
+  const el = $(id);
+  el.addEventListener('input', () => {
+    if(id === 'tol') $('tolVal').textContent = el.value;
+  });
+  el.addEventListener('change', () => {
+    if(id === 'tol') $('tolVal').textContent = el.value;
+    if(state.raw) { try{ runPipeline(state.raw); }catch(e){} }
+  });
+});
+
+/* =========================================================
+   9. 저장
+   ========================================================= */
+function safeName(){
+  const raw = ($('prompt').value || 'sprite').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '-');
+  const t = state.type === 'char' ? 'char' : state.type === 'tile' ? 'tile' : 'prop';
+  return (raw.slice(0, 24) || 'sprite') + '_' + t + '_' + (state.layout || '');
+}
+function download(blobUrl, filename){
+  const a = document.createElement('a');
+  a.href = blobUrl; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(blobUrl); }, 4000);
+  $('dlHint').hidden = false;
+}
+$('dlPng').addEventListener('click', () => {
+  const s = state.sheet;
+  if(!s) return;
+  s.canvas.toBlob((blob) => {
+    if(!blob){ setStatus('PNG 변환에 실패했습니다.', 'warn'); return; }
+    download(URL.createObjectURL(blob), safeName() + '.png');
+  }, 'image/png');
+});
+$('dlJson').addEventListener('click', () => {
+  const s = state.sheet;
+  if(!s) return;
+  const l = currentLayout();
+  const meta = {
+    name: safeName(),
+    type: s.type, layout: s.layoutId,
+    image: safeName() + '.png',
+    sheet: { width: s.canvas.width, height: s.canvas.height },
+    grid: { cols: s.cols, rows: s.rows },
+    frame: { width: s.cell, height: s.cell },
+    directions: s.dirs, framesPerDirection: s.framesPerDir,
+    fps: state.fps,
+    pivot: state.type === 'char' ? 'bottom-center' : 'center',
+    styles: STYLES[state.style].label,
+    prompt: $('prompt').value,
+    model: state.model,
+    generatedAt: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(meta, null, 2)], { type: 'application/json' });
+  download(URL.createObjectURL(blob), safeName() + '.json');
+});
+
+/* =========================================================
+   10. 시작
+   ========================================================= */
+function init(){
+  refreshKeyUI();
+  [...$('typeSeg').children].forEach(c => c.setAttribute('aria-pressed', String(c.dataset.type === state.type)));
+  [...$('styleChips').children].forEach(c => c.setAttribute('aria-pressed', String(c.dataset.style === state.style)));
+  [...$('tileView').children].forEach(c => c.setAttribute('aria-pressed', String(c.dataset.view === state.tileView)));
+  $('cellSize').value = String(state.cellSize);
+  $('tolVal').textContent = $('tol').value;
+  state.layout = LS.get('layout', '');
+  const list = TYPES[state.type].layouts;
+  if(!list.some(l => l.id === state.layout)) state.layout = list[0].id;
+  renderLayouts();
+  updateGenLabel();
+  setPlayingUI();
+  if(state.key){ $('keyState').textContent = '열쇠 저장됨 · ' + state.model; }
+  $('layoutChips').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-layout-id]');
+    if(b){ LS.set('layout', b.dataset.layoutId); }
+  });
+}
+init();
+</script>
+</body>
+</html>
