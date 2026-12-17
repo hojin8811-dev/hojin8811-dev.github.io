@@ -125,6 +125,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 
 /* ---------- segmented ---------- */
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.seg.two{grid-template-columns:repeat(2,1fr)}
 .seg button{
   display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 9px;border-radius:10px;
   border:1px solid var(--line-s);background:rgba(0,0,0,.22);
@@ -185,6 +186,7 @@ input[type=range]{width:100%;accent-color:#d3a955;height:26px}
 }
 .stagebox.solid{background:#221812}
 .stagebox canvas{display:block;max-width:100%;image-rendering:pixelated}
+body.q-smooth .stagebox canvas{image-rendering:auto}
 .stage-empty{font-size:12px;color:var(--muted);text-align:center;line-height:1.6;padding:22px 10px}
 .playbar{display:flex;align-items:center;gap:8px;margin-top:9px}
 .playbar .btn{flex:0 0 auto;width:44px;padding:0;min-height:38px;font-size:15px}
@@ -199,6 +201,7 @@ input[type=range]{width:100%;accent-color:#d3a955;height:26px}
 }
 .frame-strip button[aria-current=true]{border-color:rgba(230,200,132,.9);box-shadow:0 0 0 2px rgba(240,215,154,.25)}
 .frame-strip canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+body.q-smooth .frame-strip canvas{image-rendering:auto}
 .dirbar{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
 
 .spinner{
@@ -346,7 +349,17 @@ progress::-moz-progress-bar{background:#c9a45c}
   <!-- ================= 다듬기 ================= -->
   <section class="card">
     <div class="step"><i>6</i><h2>다듬기</h2><small>자동으로도 충분해요</small></div>
-      <div class="row">
+    <label class="fl">화질 모드</label>
+    <div class="seg two" id="qualitySeg" role="group" aria-label="화질 모드">
+      <button type="button" data-q="dot" aria-pressed="true">
+        <span class="ic">▦</span><span class="nm">도트 모드</span><span class="sub">128px · 픽셀 선명</span>
+      </button>
+      <button type="button" data-q="chibi" aria-pressed="false">
+        <span class="ic">✧</span><span class="nm">고해상도 치비</span><span class="sub">256px · 부드럽게</span>
+      </button>
+    </div>
+    <div class="hint" id="qualityHint" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:10px">
       <div class="grow">
         <label class="fl" for="chroma">지울 배경색</label>
         <input type="color" id="chroma" value="#00ff00" style="height:34px;padding:2px;width:100%">
@@ -417,6 +430,7 @@ progress::-moz-progress-bar{background:#c9a45c}
     <div class="divider"></div>
     <div class="kv"><span>시트</span><b id="infoSheet">—</b></div>
     <div class="kv"><span>칸</span><b id="infoCell">—</b></div>
+    <div class="kv"><span>화질</span><b id="infoMode">—</b></div>
     <div class="kv"><span>채움</span><b id="infoFill">—</b></div>
     <div class="btn-row" style="margin-top:11px">
       <button class="btn gold" id="dlPng" disabled><span id="dlPngLabel">↓ PNG 시트</span></button>
@@ -459,6 +473,12 @@ const STYLES = {
     label: '옻칠 목판 다크',
     text: 'dark-fantasy sprite in lacquered woodblock print style, deep black lacquer body with gold filigree trim, vermilion and jade accents, high-contrast rim light, slightly ornate carved silhouette'
   }
+};
+
+/* ---------- 화질 모드 ---------- */
+const QUALITY = {
+  dot:   { label: '도트 모드', cell: 128, smooth: false },
+  chibi: { label: '고해상도 치비 모드', cell: 256, smooth: true }
 };
 
 /* ---------- 종류 ---------- */
@@ -522,6 +542,7 @@ const state = {
   style: LS.get('style','chibi'),
   tileView: LS.get('tileView','quarter'),
   cellSize: parseInt(LS.get('cell','128'),10),
+  quality: LS.get('quality','dot'),
   tol: 42,
   fps: 8,
   zoom: 2,
@@ -1205,7 +1226,9 @@ function buildSheet(img, opt){
   sheet.width = cellOut * cols;
   sheet.height = cellOut * rows;
   const sg = sheet.getContext('2d');
-  sg.imageSmoothingEnabled = false;
+  const smooth = !!opt.smooth;
+  sg.imageSmoothingEnabled = smooth;
+  if(smooth) sg.imageSmoothingQuality = 'high';
 
   cells.forEach((cell, i) => {
     const r = Math.floor(i / cols), c = i % cols;
@@ -1233,7 +1256,7 @@ function buildSheet(img, opt){
   return {
     canvas: sheet, cols, rows, cell: cellOut, dirs: l.dirs,
     framesPerDir: (cols*rows) / l.dirs, type: state.type, layoutId: l.id,
-    fill: fillSum / cells.length, cells, scale, detectedBg: chroma
+    fill: fillSum / cells.length, cells, scale, detectedBg: chroma, smooth
   };
 }
 
@@ -1267,7 +1290,8 @@ function drawPreview(){
   preview.height = cs * z;
   preview.hidden = false;
   $('stageEmpty').hidden = true;
-  pctx.imageSmoothingEnabled = false;
+  pctx.imageSmoothingEnabled = !!s.smooth;
+  if(s.smooth) pctx.imageSmoothingQuality = 'high';
   pctx.clearRect(0, 0, preview.width, preview.height);
   pctx.drawImage(s.canvas, srcX, srcY, cs, cs, 0, 0, preview.width, preview.height);
   [...$('frameStrip').children].forEach((b, i) => b.setAttribute('aria-current', String(i === idx)));
@@ -1286,7 +1310,8 @@ function rebuildStrip(){
     const c = document.createElement('canvas');
     c.width = c.height = 48;
     const g = c.getContext('2d');
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = !!(s && s.smooth);
+    if(s && s.smooth) g.imageSmoothingQuality = 'high';
     const cs = s.cell, pad = Math.round(cs*0.06);
     g.drawImage(s.canvas, (i % s.cols)*cs, Math.floor(i/s.cols)*cs, cs, cs, 0, 0, 48, 48);
     b.appendChild(c);
@@ -1369,9 +1394,50 @@ function readOpts(){
     center: $('optCenter').checked,
     alphaOn: $('optAlpha').checked,
     autoBg: $('optAutoBg').checked,
-    cellSize: parseInt($('cellSize').value, 10)
+    cellSize: parseInt($('cellSize').value, 10),
+    smooth: (QUALITY[state.quality] || QUALITY.dot).smooth
   };
 }
+
+/* ---------- 화질 모드 UI ---------- */
+function setQualityHint(msg){
+  const el = $('qualityHint');
+  if(!el) return;
+  if(msg){ el.innerHTML = msg; return; }
+  const q = QUALITY[state.quality] || QUALITY.dot;
+  el.innerHTML = q.smooth
+    ? '올린 그림을 <b>부드럽게</b> 줄여 256px 칸에 담습니다 — 고해상도 치비 일러스트용으로 선이 뭉개지지 않아요.'
+    : '픽셀을 또렷하게 살려 128px 칸에 담습니다 — 손으로 찍은 도트 스프라이트용.';
+}
+function syncQualityUI(applyCell){
+  if(!QUALITY[state.quality]) state.quality = 'dot';
+  const q = QUALITY[state.quality];
+  [...$('qualitySeg').children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === state.quality)));
+  if(applyCell) $('cellSize').value = String(q.cell);
+  document.body.classList.toggle('q-smooth', q.smooth);
+  setQualityHint();
+}
+function noteCellOverride(){
+  const q = QUALITY[state.quality] || QUALITY.dot;
+  const v = parseInt($('cellSize').value, 10);
+  state.cellSize = v;
+  LS.set('cell', String(v));
+  if(v !== q.cell){
+    setQualityHint('칸 크기를 <b>' + v + 'px</b>로 직접 바꿨어요. 선명도는 <b>' + q.label
+      + '</b> 설정(' + (q.smooth ? '부드럽게' : '픽셀 선명') + ')을 그대로 씁니다.');
+  }else{
+    setQualityHint();
+  }
+}
+$('qualitySeg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-q]');
+  if(!b || !QUALITY[b.dataset.q]) return;
+  state.quality = b.dataset.q;
+  LS.set('quality', state.quality);
+  LS.set('cell', String(QUALITY[state.quality].cell));
+  syncQualityUI(true);
+  if(state.raw){ try{ runPipeline(state.raw); }catch(err){} }
+});
 function setBusy(on, label){
   state.busy = on;
   $('genBtn').disabled = on;
@@ -1405,6 +1471,9 @@ function runPipeline(img){
   $('sheetInfo').textContent = l.cols + '×' + l.rows + ' · ' + sheet.cell + 'px';
   $('infoSheet').textContent = sheet.canvas.width + ' × ' + sheet.canvas.height + ' px';
   $('infoCell').textContent = sheet.cell + ' px · ' + (sheet.cols*sheet.rows) + '칸';
+  document.body.classList.toggle('q-smooth', !!sheet.smooth);
+  $('infoMode').textContent = (QUALITY[state.quality] || QUALITY.dot).label + ' · '
+    + sheet.cell + 'px · ' + (sheet.smooth ? '부드럽게' : '픽셀 선명');
   const pct = Math.round(sheet.fill * 100);
   $('infoFill').textContent = isTile ? '타일 꽉 참' : pct + '% ' + (pct < 3 ? '(비었을 수 있음)' : '');
   $('dlPngLabel').textContent = isTile ? '↓ PNG 타일' : '↓ PNG 시트';
@@ -1503,6 +1572,7 @@ liveIds.forEach(id => {
   });
   el.addEventListener('change', () => {
     if(id === 'tol') $('tolVal').textContent = el.value;
+    if(id === 'cellSize') noteCellOverride();
     if(state.raw) { try{ runPipeline(state.raw); }catch(e){} }
   });
 });
@@ -1563,6 +1633,7 @@ function init(){
   [...$('styleChips').children].forEach(c => c.setAttribute('aria-pressed', String(c.dataset.style === state.style)));
   [...$('tileView').children].forEach(c => c.setAttribute('aria-pressed', String(c.dataset.view === state.tileView)));
   $('cellSize').value = String(state.cellSize);
+  syncQualityUI(!!LS.get('quality',''));
   $('tolVal').textContent = $('tol').value;
   state.layout = LS.get('layout', '');
   const list = TYPES[state.type].layouts;
